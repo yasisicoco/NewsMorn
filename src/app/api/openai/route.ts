@@ -6,20 +6,23 @@ const client = new OpenAI({
 });
 
 interface SummaryItem {
-  1: string;
-  2: string;
-  3: string;
+  "1": string;
+  "2": string;
+  "3": string;
 }
 
-interface SummaryResponse {
+interface AnalyzedNewsResponse {
   summary: SummaryItem[];
+  sentiment: string;
 }
 
-const generateDescriptionSummarize = async (
+const analyzeNewsContent = async (
   description: string
-): Promise<SummaryResponse> => {
+): Promise<AnalyzedNewsResponse> => {
   const prompt = `
-너는 사용자가 원하는 뉴스를 세줄 요약하는 전문가야. 각 요약문장은 30자가 넘지 않게 핵심만,
+너는 사용자가 원하는 뉴스를 세줄 요약하고 감정을 분석하는 전문가야.
+각 요약 문장은 30자가 넘지 않게 핵심만,
+감정은 '긍정', '중립', '부정' 중 하나로 분석해줘.
 출력 형식은 JSON이어야 하고, 영어 뉴스라면 한글로 번역해줘.
 
 ## 출력 형식 예시:
@@ -30,7 +33,8 @@ const generateDescriptionSummarize = async (
       "2": "두 번째 문장",
       "3": "세 번째 문장"
     }
-  ]
+  ],
+  "sentiment": "긍정" // 또는 "중립", "부정"
 }`;
 
   try {
@@ -42,7 +46,7 @@ const generateDescriptionSummarize = async (
       ],
       response_format: { type: "json_object" },
       temperature: 0.7,
-      max_tokens: 100,
+      max_tokens: 150,
     });
 
     const content = response.choices[0].message?.content;
@@ -52,13 +56,11 @@ const generateDescriptionSummarize = async (
       throw new Error("OpenAI 응답이 없습니다.");
     }
 
-    // console.log("GPT 응답 원본:", content);
-
     const parsed = JSON.parse(content);
-    return parsed as SummaryResponse;
+    return parsed as AnalyzedNewsResponse;
   } catch (error) {
     console.error("OpenAI API 요청 실패:", error);
-    throw new Error("요약을 생성할 수 없습니다.");
+    throw new Error("요약 및 감정을 생성할 수 없습니다.");
   }
 };
 
@@ -73,9 +75,9 @@ export async function POST(req: Request) {
       );
     }
 
-    const summary = await generateDescriptionSummarize(description);
+    const analyzedData = await analyzeNewsContent(description);
 
-    return NextResponse.json({ summary });
+    return NextResponse.json(analyzedData);
   } catch (error: unknown) {
     console.error("OpenAI API 요청 실패:", error);
 

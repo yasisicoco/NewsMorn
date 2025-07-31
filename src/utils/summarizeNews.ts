@@ -1,9 +1,23 @@
-export async function summarizeNews(description: string) {
+interface SummaryItem {
+  "1": string;
+  "2": string;
+  "3": string;
+}
+
+// 백엔드 API에서 받을 최종 데이터 구조
+export interface AnalyzedNewsResponse {
+  summary: SummaryItem[];
+  sentiment: "긍정" | "중립" | "부정";
+}
+
+export async function analyzeNews(
+  description: string
+): Promise<AnalyzedNewsResponse | string> {
   try {
     const res = await fetch("/api/openai", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ description }), // ✅ key를 'description'으로 변경
+      body: JSON.stringify({ description }),
     });
 
     if (!res.ok) {
@@ -13,16 +27,16 @@ export async function summarizeNews(description: string) {
       );
     }
 
-    const data = await res.json();
-    if (!data.summary) {
+    const data: AnalyzedNewsResponse = await res.json();
+    if (!data.summary || !data.sentiment) {
       throw new Error(
         "⚠️ OpenAI 서버에서 응답이 없습니다. 잠시 후 다시 시도하세요."
       );
     }
 
-    return data.summary;
+    return data; // 요약과 감정이 모두 포함된 객체
   } catch (error: unknown) {
-    console.error("요약 요청 실패:", error);
+    console.error("뉴스 분석 요청 실패:", error);
 
     if (error instanceof Error) {
       return `⚠️ ${error.message}`;
