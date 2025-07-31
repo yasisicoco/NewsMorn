@@ -59,16 +59,17 @@ export default function HomeClient() {
   const [analyzedNews, setAnalyzedNews] = useState<AnalyzedNewsMap>({});
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
+  const [isSummarized, setIsSummarized] = useState<{ [key: string]: boolean }>(
+    {}
+  );
   const [loadingSummaries, setLoadingSummaries] = useState<{
     [key: string]: boolean;
   }>({});
 
-  // ⭐ 활성화된 카드의 위치와 너비를 저장할 상태
   const [indicatorStyles, setIndicatorStyles] = useState({
     width: 0,
     transform: "translateX(0px)",
   });
-  // ⭐ 캐러셀 컨테이너에 대한 ref
   const carouselContentRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -84,12 +85,12 @@ export default function HomeClient() {
         setArticles(news);
       }
       setLoading(false);
+      setIsSummarized({});
+      setAnalyzedNews({});
     }
     loadNews();
-    setAnalyzedNews({});
   }, [category]);
 
-  // ⭐ 카테고리가 변경될 때마다 인디케이터의 위치를 계산하는 useEffect 훅
   useEffect(() => {
     if (carouselContentRef.current) {
       const activeCard = carouselContentRef.current.querySelector(
@@ -110,17 +111,17 @@ export default function HomeClient() {
         });
       }
     }
-  }, [category, articles]); // articles를 의존성 배열에 추가하여 DOM이 업데이트된 후 실행되도록 함
+  }, [category, articles]);
 
   const handleSummarize = useCallback(
     async (link: string, description: string) => {
-      // alert() 대신 사용자에게 보이는 UI로 변경하는 것을 권장합니다.
       if (!description || description.trim() === "") {
         console.error("요약할 설명이 없습니다.");
         return;
       }
 
       setLoadingSummaries((prev) => ({ ...prev, [link.toLowerCase()]: true }));
+      setIsSummarized((prev) => ({ ...prev, [link.toLowerCase()]: true }));
 
       try {
         const response = await analyzeNews(description);
@@ -150,6 +151,10 @@ export default function HomeClient() {
     },
     []
   );
+
+  const handleShowOriginal = useCallback((link: string) => {
+    setIsSummarized((prev) => ({ ...prev, [link.toLowerCase()]: false }));
+  }, []);
 
   return (
     <>
@@ -212,22 +217,24 @@ export default function HomeClient() {
             style={{ animation: "fadeIn 0.5s ease-out" }}
           >
             {articles.map((article) => {
-              const isLoadingSummary =
-                loadingSummaries[article.link.toLowerCase()];
-              const analyzedData = analyzedNews[article.link.toLowerCase()];
+              const articleLink = article.link.toLowerCase();
+              const isLoadingSummary = loadingSummaries[articleLink];
+              const analyzedData = analyzedNews[articleLink];
+              const isCardSummarized = isSummarized[articleLink];
+
               return (
                 <div
                   key={article.link}
                   className="mb-4 break-inside-avoid rounded-xl border bg-background text-card-foreground shadow"
                 >
-                  <div className="p-6 flex flex-row items-center justify-between space-y-0 pb-2">
+                  <div className="p-6 pb-0">
                     <p className="text-base font-bold">{article.title}</p>
-                  </div>
-                  <div className="p-6 pt-0 pb-0">
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-xs text-muted-foreground mt-2">
                       {article.source_name}
                     </p>
+                  </div>
 
+                  <div className="p-6 pt-0 pb-0">
                     {isLoadingSummary ? (
                       <div className="mt-2 bg-primary/4 p-4 rounded-lg border shadow-inner">
                         <h3 className="font-sans text-primary mb-2">
@@ -267,7 +274,7 @@ export default function HomeClient() {
                           />
                         </div>
                       </div>
-                    ) : analyzedData ? (
+                    ) : isCardSummarized && analyzedData ? (
                       <div className="mt-2 p-4 rounded-lg border shadow-inner bg-accent">
                         <h3 className="font-sans text-primary mb-2">
                           <div className="flex justify-between items-center">
@@ -310,15 +317,24 @@ export default function HomeClient() {
                   </div>
 
                   <div className="mt-4 flex flex-col md:flex-row justify-end gap-2 px-6 pb-4">
-                    {article.description && (
+                    {isCardSummarized ? (
                       <Button
                         className="cursor-pointer bg-background text-foreground border"
-                        onClick={() =>
-                          handleSummarize(article.link, article.description)
-                        }
+                        onClick={() => handleShowOriginal(article.link)}
                       >
-                        요약하기
+                        원문 보기
                       </Button>
+                    ) : (
+                      article.description && (
+                        <Button
+                          className="cursor-pointer bg-background text-foreground border"
+                          onClick={() =>
+                            handleSummarize(article.link, article.description)
+                          }
+                        >
+                          요약하기
+                        </Button>
+                      )
                     )}
                     <Button
                       className="bg-background text-foreground border"

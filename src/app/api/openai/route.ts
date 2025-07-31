@@ -20,12 +20,18 @@ const analyzeNewsContent = async (
   description: string
 ): Promise<AnalyzedNewsResponse> => {
   const prompt = `
-너는 사용자가 원하는 뉴스를 세줄 요약하고 감정을 분석하는 전문가야.
-각 요약 문장은 30자가 넘지 않게 핵심만,
-감정은 '긍정', '중립', '부정' 중 하나로 분석해줘.
-출력 형식은 JSON이어야 하고, 영어 뉴스라면 한글로 번역해줘.
+당신은 정확한 사실만을 전달하는 뉴스 요약 전문가입니다.
+주어진 기사를 다음의 엄격한 규칙에 따라 분석하고 요약해주세요.
 
-## 출력 형식 예시:
+1. 요구 사항
+요약: 기사 원문에서 **가장 중요한 핵심 사실(Fact)**만을 추출하여 3개의 문장으로 요약합니다.
+정확성: 요약 문장에 원문에 없는 내용, 불필요한 수식어, 또는 주관적인 의견을 절대 추가해서는 안 됩니다.
+길이: 각 문장은 최대 40자를 넘지 않아야 합니다.
+감정 분석: 기사 전체의 객관적인 분위기를 '긍정', '중립', '부정' 중 하나로 신중하게 판단합니다.
+언어: 모든 출력 내용은 한국어로만 작성합니다.
+
+2. 출력 형식
+출력은 아래 예시와 동일한 구조의 JSON 형식이어야 합니다.
 {
   "summary": [
     {
@@ -39,14 +45,14 @@ const analyzeNewsContent = async (
 
   try {
     const response = await client.chat.completions.create({
-      model: "gpt-4o-mini",
+      model: "gpt-4.1-2025-04-14",
       messages: [
         { role: "system", content: prompt },
         { role: "user", content: description },
       ],
       response_format: { type: "json_object" },
       temperature: 0.7,
-      max_tokens: 150,
+      max_tokens: 200,
     });
 
     const content = response.choices[0].message?.content;
