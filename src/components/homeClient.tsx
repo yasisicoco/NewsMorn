@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, useRef } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { fetchNews } from "@/utils/fetchNews";
 import { analyzeNews, AnalyzedNewsResponse } from "@/utils/summarizeNews";
 import ThemeToggle from "@/components/themeToggle";
@@ -66,12 +66,6 @@ export default function HomeClient() {
     [key: string]: boolean;
   }>({});
 
-  const [indicatorStyles, setIndicatorStyles] = useState({
-    width: 0,
-    transform: "translateX(0px)",
-  });
-  const carouselContentRef = useRef<HTMLDivElement>(null);
-
   useEffect(() => {
     async function loadNews() {
       setLoading(true);
@@ -90,28 +84,6 @@ export default function HomeClient() {
     }
     loadNews();
   }, [category]);
-
-  useEffect(() => {
-    if (carouselContentRef.current) {
-      const activeCard = carouselContentRef.current.querySelector(
-        `.carousel-item-${category}`
-      ) as HTMLElement;
-
-      if (activeCard) {
-        const carouselContentRect =
-          carouselContentRef.current.getBoundingClientRect();
-        const activeCardRect = activeCard.getBoundingClientRect();
-
-        const translateX = activeCardRect.left - carouselContentRect.left;
-        const width = activeCardRect.width;
-
-        setIndicatorStyles({
-          width: width,
-          transform: `translateX(${translateX}px)`,
-        });
-      }
-    }
-  }, [category, articles]);
 
   const handleSummarize = useCallback(
     async (link: string, description: string) => {
@@ -168,24 +140,14 @@ export default function HomeClient() {
         </div>
 
         <Carousel className="w-full mx-auto bg-[#F4F4F5] p-2 rounded-lg dark:bg-[#27272A] relative">
-          <div
-            className="absolute h-[calc(100%-8px)] top-[4px] bottom-[4px] left-1 rounded-lg bg-white dark:bg-[#09090B] transition-all duration-300 ease-in-out"
-            style={{
-              width: indicatorStyles.width,
-              transform: indicatorStyles.transform,
-            }}
-          />
-
-          <CarouselContent ref={carouselContentRef} className="-ml-1">
+          <CarouselContent className="-ml-1">
             {categories.map((cat, index) => (
               <CarouselItem
                 key={index}
                 className={`pl-1 basis-1/2 md:basis-1/5 lg:basis-1/7 carousel-item-${cat}`}
               >
                 <Card
-                  onClick={() => {
-                    if (cat !== category) setCategory(cat);
-                  }}
+                  onClick={() => setCategory(cat)}
                   className={`w-full h-full cursor-pointer text-center border-none transition-all duration-600 transform hover:scale-105 hover:shadow-lg relative z-10 ${
                     category === cat
                       ? "text-zinc-900 font-mono font-bold dark:text-[#FAFAFA]"
